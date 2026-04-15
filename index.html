@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BookMyTicket — Cinema Seat Booking</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,700;1,300&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --cream:  #f5f0e8;
+      --paper:  #faf7f2;
+      --ink:    #1a1410;
+      --ink2:   #3d342a;
+      --muted:  #8a7d6e;
+      --red:    #c0392b;
+      --gold:   #d4a017;
+      --gold2:  #f0c040;
+      --green:  #2d7a4f;
+      --sw:     52px;
+      --sh:     44px;
+      --r:      6px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* grain texture */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+      background-size: 200px;
+    }
+
+    /* ── HEADER ───────────────────────────────────────────── */
+    header {
+      position: sticky; top: 0; z-index: 200;
+      background: var(--ink);
+      color: var(--cream);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 40px; height: 62px;
+      box-shadow: 0 2px 20px rgba(0,0,0,.4);
+    }
+
+    .logo {
+      font-family: 'Bebas Neue', cursive;
+      font-size: 1.55rem; letter-spacing: 3px; color: var(--gold2);
+      user-select: none; text-decoration: none;
+    }
+    .logo span { color: var(--cream); }
+
+    #hdr-right { display: flex; align-items: center; gap: 14px; }
+
+    #hdr-user {
+      font-size: 0.82rem; color: var(--gold2); font-weight: 500;
+      display: none;
+    }
+
+    .btn-ghost {
+      background: transparent; border: 1px solid var(--muted);
+      color: var(--cream); padding: 5px 16px; border-radius: 20px;
+      cursor: pointer; font-size: 0.78rem; font-family: inherit;
+      letter-spacing: .5px; transition: all .2s; display: none;
+    }
+    .btn-ghost:hover { border-color: var(--gold2); color: var(--gold2); }
+
+    /* ── PAGE ─────────────────────────────────────────────── */
+    .page { position: relative; z-index: 1; }
+
+    /* ══════════════════════════════════════════════
+       AUTH SCREEN
+    ══════════════════════════════════════════════ */
+    #auth-screen {
+      min-height: calc(100vh - 62px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 48px 16px;
+      background: radial-gradient(ellipse 90% 55% at 50% 0%,
+        rgba(192,57,43,.07) 0%, transparent 70%), var(--paper);
+    }
+
+    .auth-box { width: 100%; max-width: 400px; }
+
+    .auth-headline {
+      font-family: 'Bebas Neue', cursive;
+      font-size: 3.4rem; letter-spacing: 4px; color: var(--ink);
+      line-height: .95; margin-bottom: 6px;
+    }
+
+    .auth-sub {
+      font-size: 0.85rem; color: var(--muted);
+      font-style: italic; margin-bottom: 32px;
+    }
+
+    .tabs { display: flex; border-bottom: 2px solid #e5ddd0; margin-bottom: 26px; }
+
+    .tab {
+      flex: 1; text-align: center; padding: 10px;
+      font-family: 'Bebas Neue', cursive; font-size: 1rem; letter-spacing: 2px;
+      color: var(--muted); cursor: pointer; background: none; border: none;
+      border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all .2s;
+    }
+    .tab.on { color: var(--red); border-bottom-color: var(--red); }
+
+    .form { display: none; animation: fadeUp .3s ease both; }
+    .form.on { display: block; }
+
+    .field { margin-bottom: 16px; }
+    .field label {
+      display: block; font-size: 0.72rem; font-weight: 700;
+      letter-spacing: 1.5px; text-transform: uppercase; color: var(--ink2); margin-bottom: 5px;
+    }
+    .field input {
+      width: 100%; padding: 11px 14px;
+      border: 1.5px solid #ddd5c5; border-radius: var(--r);
+      background: var(--cream); color: var(--ink);
+      font-family: inherit; font-size: 0.93rem;
+      outline: none; transition: border-color .2s, box-shadow .2s;
+    }
+    .field input:focus { border-color: var(--red); box-shadow: 0 0 0 3px rgba(192,57,43,.1); }
+
+    .btn-main {
+      width: 100%; padding: 13px; margin-top: 6px;
+      background: var(--ink); color: var(--gold2); border: none;
+      border-radius: var(--r); font-family: 'Bebas Neue', cursive;
+      font-size: 1.1rem; letter-spacing: 3px; cursor: pointer;
+      transition: background .2s, transform .1s;
+    }
+    .btn-main:hover  { background: var(--red); }
+    .btn-main:active { transform: scale(.99); }
+
+    #auth-msg {
+      margin-top: 14px; padding: 10px 14px; border-radius: var(--r);
+      font-size: 0.88rem; text-align: center; display: none;
+    }
+    #auth-msg.ok  { background: #e8f5ee; color: var(--green); border: 1px solid #b0d9c0; display: block; }
+    #auth-msg.err { background: #fcecea; color: var(--red);   border: 1px solid #f1b0a8; display: block; }
+
+    /* ══════════════════════════════════════════════
+       APP SCREEN
+    ══════════════════════════════════════════════ */
+    #app-screen { display: none; padding: 44px 0 80px; }
+
+    .container { max-width: 1100px; margin: 0 auto; padding: 0 36px; }
+
+    .sec-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 22px; }
+    .sec-title { font-family: 'Bebas Neue', cursive; font-size: 1.55rem; letter-spacing: 3px; color: var(--ink); }
+    .sec-line  { flex: 1; height: 1px; background: #e0d8cc; }
+
+    /* ── MOVIES ──────────────────────────────────────── */
+    #movies-section { margin-bottom: 52px; }
+
+    .movies-row {
+      display: flex; gap: 14px;
+      overflow-x: auto; padding-bottom: 8px;
+      scrollbar-width: thin; scrollbar-color: #ddd5c5 transparent;
+    }
+
+    .movie-card {
+      flex: 0 0 186px; background: var(--cream);
+      border-radius: 10px; border: 2px solid transparent;
+      padding: 18px 16px; cursor: pointer;
+      transition: border-color .2s, transform .2s, box-shadow .2s;
+      position: relative; overflow: hidden;
+    }
+    .movie-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: var(--red); transform: scaleX(0); transform-origin: left; transition: transform .25s;
+    }
+    .movie-card:hover { transform: translateY(-3px); box-shadow: 0 8px 22px rgba(0,0,0,.1); }
+    .movie-card:hover::before, .movie-card.sel::before { transform: scaleX(1); }
+    .movie-card.sel  { border-color: var(--red); box-shadow: 0 4px 18px rgba(192,57,43,.15); }
+
+    .mc-num   { font-family: 'Bebas Neue', cursive; font-size: 2.1rem; color: #e5ddd0; line-height: 1; margin-bottom: 8px; }
+    .mc-title { font-weight: 700; font-size: 0.9rem; color: var(--ink); margin-bottom: 5px; line-height: 1.3; }
+    .mc-meta  { font-size: 0.74rem; color: var(--muted); line-height: 1.65; }
+    .mc-badge {
+      display: inline-block; margin-top: 8px;
+      font-size: 0.66rem; font-weight: 700; letter-spacing: 1px;
+      text-transform: uppercase; padding: 2px 8px; border-radius: 20px;
+      background: var(--ink); color: var(--gold2);
+    }
+
+    /* ── SEAT HALL ───────────────────────────────────── */
+    #seats-section { margin-bottom: 52px; }
+
+    .movie-bar {
+      background: var(--ink); color: var(--cream); border-radius: 8px;
+      padding: 11px 18px; font-size: 0.84rem; margin-bottom: 26px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .movie-bar strong { color: var(--gold2); }
+
+    .screen-wrap { text-align: center; margin-bottom: 30px; }
+    .screen-lbl  { font-family: 'Bebas Neue', cursive; font-size: 0.8rem; letter-spacing: 4px; color: var(--muted); margin-bottom: 5px; }
+    .screen-bar  {
+      height: 6px; max-width: 480px; margin: 0 auto;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      border-radius: 4px; box-shadow: 0 0 18px rgba(212,160,23,.45);
+    }
+
+    .hall { display: flex; flex-direction: column; align-items: center; gap: 9px; }
+
+    .seat-row { display: flex; align-items: center; gap: 7px; }
+    .row-lbl  {
+      font-family: 'Bebas Neue', cursive; font-size: 0.82rem;
+      letter-spacing: 1px; color: var(--muted); width: 18px; text-align: right;
+    }
+    .aisle { width: 24px; }
+
+    .seat {
+      width: var(--sw); height: var(--sh); border-radius: var(--r); border: none;
+      font-family: 'DM Sans', sans-serif; font-size: 0.73rem; font-weight: 600;
+      cursor: pointer; transition: transform .15s, box-shadow .15s;
+      position: relative; display: flex; align-items: center; justify-content: center; flex-direction: column;
+      line-height: 1.2;
+    }
+    .seat::after {
+      content: ''; position: absolute; bottom: 0; left: 12%; right: 12%; height: 4px;
+      border-radius: 0 0 4px 4px; background: rgba(0,0,0,.12);
+    }
+    .seat:hover:not(:disabled) { transform: translateY(-3px) scale(1.06); box-shadow: 0 6px 14px rgba(0,0,0,.15); }
+    .seat:active:not(:disabled) { transform: scale(.97); }
+
+    .seat.free   { background: #e8f5ee; color: var(--green); border: 1.5px solid #9fd3b0; }
+    .seat.taken  { background: #f0ebe0; color: #c0b8a8; border: 1.5px solid #ddd5c5; cursor: not-allowed; }
+    .seat.mine   { background: #fff8e1; color: #7a5c00; border: 1.5px solid var(--gold); cursor: default; }
+
+    .legend {
+      display: flex; gap: 22px; justify-content: center;
+      margin-top: 20px; font-size: 0.78rem; color: var(--muted);
+    }
+    .leg-item { display: flex; align-items: center; gap: 7px; }
+    .leg-dot  { width: 16px; height: 13px; border-radius: 3px; border: 1.5px solid; }
+    .leg-dot.free  { background: #e8f5ee; border-color: #9fd3b0; }
+    .leg-dot.taken { background: #f0ebe0; border-color: #ddd5c5; }
+    .leg-dot.mine  { background: #fff8e1; border-color: var(--gold); }
+
+    #seat-msg {
+      text-align: center; margin-top: 16px; min-height: 26px;
+      font-size: 0.9rem; transition: opacity .3s;
+    }
+
+    /* ── MY BOOKINGS ─────────────────────────────────── */
+    .bk-empty { font-size: 0.9rem; color: var(--muted); font-style: italic; }
+
+    .bk-row {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--cream); border-radius: 8px;
+      padding: 14px 20px; margin-bottom: 10px;
+      border-left: 4px solid var(--gold); gap: 16px;
+      animation: fadeUp .35s ease both;
+    }
+    .bk-info strong { font-size: 0.95rem; }
+    .bk-info small  { display: block; font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+
+    .btn-cancel {
+      background: transparent; border: 1.5px solid var(--red); color: var(--red);
+      padding: 6px 14px; border-radius: 20px; cursor: pointer;
+      font-size: 0.76rem; font-weight: 600; font-family: inherit;
+      transition: all .2s; white-space: nowrap; flex-shrink: 0;
+    }
+    .btn-cancel:hover { background: var(--red); color: #fff; }
+
+    hr.div { border: none; border-top: 1px solid #e5ddd0; margin: 50px 0; }
+
+    /* ── Spinner ──────────────────────────────────────── */
+    .spin {
+      display: inline-block; width: 16px; height: 16px;
+      border: 2px solid #ddd5c5; border-top-color: var(--red);
+      border-radius: 50%; animation: rotating .7s linear infinite;
+      vertical-align: middle; margin-right: 6px;
+    }
+    @keyframes rotating { to { transform: rotate(360deg); } }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .fade { animation: fadeUp .4s ease both; }
+
+    @media (max-width: 620px) {
+      :root { --sw: 40px; --sh: 34px; }
+      header { padding: 0 16px; }
+      .container { padding: 0 16px; }
+      .auth-headline { font-size: 2.6rem; }
+      .movie-card { flex: 0 0 160px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">Book<span>My</span>Ticket</div>
+  <div id="hdr-right">
+    <span id="hdr-user"></span>
+    <button class="btn-ghost" id="signout-btn" onclick="signOut()">Sign Out</button>
+  </div>
+</header>
+
+<div class="page">
+
+<!-- ══════════════════════════════════════════════════════
+     AUTH SCREEN
+══════════════════════════════════════════════════════ -->
+<div id="auth-screen">
+  <div class="auth-box fade">
+    <div class="auth-headline">YOUR SEAT<br>AWAITS.</div>
+    <p class="auth-sub">Sign in or create an account to book cinema seats.</p>
+
+    <div class="tabs">
+      <button class="tab on" id="tab-li" onclick="switchTab('li')">Login</button>
+      <button class="tab"    id="tab-rg" onclick="switchTab('rg')">Register</button>
+    </div>
+
+    <!-- LOGIN -->
+    <div class="form on" id="form-li">
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="li-email" placeholder="you@example.com" autocomplete="email" />
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="li-pass" placeholder="••••••••" autocomplete="current-password" />
+      </div>
+      <button class="btn-main" onclick="doLogin()">LOGIN →</button>
+    </div>
+
+    <!-- REGISTER -->
+    <div class="form" id="form-rg">
+      <div class="field">
+        <label>Username</label>
+        <input type="text" id="rg-user" placeholder="e.g. chai" autocomplete="username" />
+      </div>
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="rg-email" placeholder="you@example.com" autocomplete="email" />
+      </div>
+      <div class="field">
+        <label>Password <span style="font-size:.68rem;font-weight:400;text-transform:none;letter-spacing:0;color:var(--muted)">(min 6 chars)</span></label>
+        <input type="password" id="rg-pass" placeholder="••••••••" autocomplete="new-password" />
+      </div>
+      <button class="btn-main" onclick="doRegister()">CREATE ACCOUNT →</button>
+    </div>
+
+    <div id="auth-msg"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     APP SCREEN
+══════════════════════════════════════════════════════ -->
+<div id="app-screen">
+  <div class="container">
+
+    <!-- MOVIES -->
+    <section id="movies-section" style="margin-bottom:52px">
+      <div class="sec-head">
+        <h2 class="sec-title">Now Showing</h2>
+        <div class="sec-line"></div>
+      </div>
+      <div class="movies-row" id="movies-row">
+        <p style="color:var(--muted);padding:16px"><span class="spin"></span>Loading movies…</p>
+      </div>
+    </section>
+
+    <hr class="div" />
+
+    <!-- CINEMA HALL -->
+    <section id="seats-section" style="margin-bottom:52px">
+      <div class="sec-head">
+        <h2 class="sec-title">Cinema Hall</h2>
+        <div class="sec-line"></div>
+      </div>
+
+      <div class="movie-bar" id="movie-bar">
+        🎬 <span id="movie-bar-text">Select a movie above, then click a seat to book.</span>
+      </div>
+
+      <div class="screen-wrap">
+        <p class="screen-lbl">Screen</p>
+        <div class="screen-bar"></div>
+      </div>
+
+      <div class="hall" id="hall">
+        <p style="color:var(--muted);padding:16px"><span class="spin"></span>Loading seats…</p>
+      </div>
+
+      <div class="legend">
+        <div class="leg-item"><div class="leg-dot free"></div>Available</div>
+        <div class="leg-item"><div class="leg-dot taken"></div>Booked</div>
+        <div class="leg-item"><div class="leg-dot mine"></div>Your Seat</div>
+      </div>
+      <div id="seat-msg"></div>
+    </section>
+
+    <hr class="div" />
+
+    <!-- MY BOOKINGS -->
+    <section>
+      <div class="sec-head">
+        <h2 class="sec-title">My Bookings</h2>
+        <div class="sec-line"></div>
+      </div>
+      <div id="bookings-list">
+        <p class="bk-empty"><span class="spin"></span>Loading…</p>
+      </div>
+    </section>
+
+  </div>
+</div>
+</div><!-- /.page -->
+
+<script>
+/* ── STATE ──────────────────────────────────────────────── */
+let token    = localStorage.getItem('bmt_token');
+let me       = JSON.parse(localStorage.getItem('bmt_user') || 'null');
+let movieId  = null;
+let movieTitle = '';
+let moviesData = [];
+
+/* ── BOOT ───────────────────────────────────────────────── */
+if (token) bootApp();
+
+/* ── AUTH ───────────────────────────────────────────────── */
+function switchTab(t) {
+  ['li','rg'].forEach(k => {
+    document.getElementById('tab-'+k).classList.toggle('on', k===t);
+    document.getElementById('form-'+k).classList.toggle('on', k===t);
+  });
+  setMsg('','');
+}
+
+function setMsg(txt, cls) {
+  const el = document.getElementById('auth-msg');
+  el.textContent = txt; el.className = cls || '';
+}
+
+async function doRegister() {
+  const username = v('rg-user'), email = v('rg-email'), password = v('rg-pass');
+  if (!username||!email||!password) return setMsg('All fields required.','err');
+  try {
+    const d = await api('/auth/register','POST',{username,email,password});
+    if (d.success) { setMsg('✅ Account created! Logging you in…','ok'); setTimeout(()=>switchTab('li'),900); }
+    else setMsg('❌ '+d.message,'err');
+  } catch { setMsg('❌ Network error.','err'); }
+}
+
+async function doLogin() {
+  const email = v('li-email'), password = v('li-pass');
+  if (!email||!password) return setMsg('Email and password required.','err');
+  try {
+    const d = await api('/auth/login','POST',{email,password});
+    if (d.success) {
+      token = d.token; me = d.user;
+      localStorage.setItem('bmt_token', token);
+      localStorage.setItem('bmt_user', JSON.stringify(me));
+      bootApp();
+    } else setMsg('❌ '+d.message,'err');
+  } catch { setMsg('❌ Network error.','err'); }
+}
+
+function signOut() {
+  localStorage.removeItem('bmt_token'); localStorage.removeItem('bmt_user');
+  location.reload();
+}
+
+/* ── BOOT APP ───────────────────────────────────────────── */
+function bootApp() {
+  show('auth-screen', false); show('app-screen', true);
+  const su = document.getElementById('signout-btn');
+  const hu = document.getElementById('hdr-user');
+  su.style.display = 'inline-block';
+  if (me) { hu.textContent = '👤 '+me.username; hu.style.display = 'inline'; }
+  loadMovies(); loadSeats(); loadBookings();
+}
+
+/* ── MOVIES ─────────────────────────────────────────────── */
+async function loadMovies() {
+  try {
+    const d = await api('/movies');
+
+    console.log("Movies API response:", d);  
+
+    moviesData = d.movies || [];
+
+    console.log("Movies Data:", moviesData); 
+
+    const row = document.getElementById('movies-row');
+
+    row.innerHTML = moviesData.map((m,i) => `
+      <div class="movie-card fade" id="mc${m.id}" onclick="pickMovie(${m.id}, '${m.title.replace(/'/g, "\\'")}')">
+        <div class="mc-num">0${i+1}</div>
+        <div class="mc-title">${m.title}</div>
+        <div class="mc-meta">${m.genre}<br>${m.language} · ${m.duration_mins} min</div>
+        <div class="mc-badge">${m.rating}</div>
+      </div>
+    `).join('');
+
+  } catch {
+    document.getElementById('movies-row').innerHTML =
+      '<p style="color:var(--muted)">Could not load movies.</p>';
+  }
+}
+
+function pickMovie(id, title) {
+  movieId = id; movieTitle = title;
+  document.querySelectorAll('.movie-card').forEach(c=>c.classList.remove('sel'));
+  document.getElementById('mc'+id).classList.add('sel');
+  document.getElementById('movie-bar-text').innerHTML =
+    `Booking for: <strong>${title}</strong> — Click an available seat below.`;
+}
+
+/* ── SEATS ──────────────────────────────────────────────── */
+const ROWS = ['A','B','C','D'];
+
+async function loadSeats() {
+  try {
+    const [sd, bd] = await Promise.all([
+      api('/seats'),
+      api('/seats/my-bookings', 'GET', null, true)
+    ]);
+    const seats   = sd.seats || [];
+    const mySet   = new Set((bd.bookings||[]).map(b=>b.seat_id));
+    const hall    = document.getElementById('hall');
+    hall.innerHTML = '';
+
+    ROWS.forEach((ltr, ri) => {
+      const row = el('div','seat-row');
+      const lbl = el('div','row-lbl'); lbl.textContent = ltr; row.appendChild(lbl);
+
+      for (let ci=0; ci<5; ci++) {
+        if (ci===3) { row.appendChild(el('div','aisle')); }
+        const s   = seats[ri*5+ci];
+        if (!s) continue;
+        const isMine  = mySet.has(s.id);
+        const taken   = parseInt(s.isbooked)===1;
+        const cls     = isMine?'mine':taken?'taken':'free';
+        const btn     = el('button','seat '+cls);
+        btn.innerHTML = isMine ? `${s.id}<br>✓` : String(s.id);
+        btn.disabled  = taken && !isMine;
+        btn.title     = isMine?'Your seat':taken?`Taken by ${s.name||'someone'}`:`Seat ${s.id}`;
+        if (!taken) btn.onclick = ()=>bookSeat(s.id);
+        row.appendChild(btn);
+      }
+      hall.appendChild(row);
+    });
+  } catch {
+    document.getElementById('hall').innerHTML = '<p style="color:var(--muted)">Could not load seats.</p>';
+  }
+}
+
+async function bookSeat(id) {
+
+  if (!movieId) {
+  btn.style.opacity = "0.5";
+  btn.onclick = () => setSeatMsg("❌ Select a movie first", "red");
+}
+
+  setSeatMsg(`<span class="spin"></span>Booking seat ${id}…`,'var(--muted)');
+
+  const d = await api(`/seats/${id}/book`,'PUT',{movie_id:movieId},true);
+
+  if (d.success) {
+    setSeatMsg('✅ '+d.message,'var(--green)');
+    loadSeats();
+    loadBookings();
+  }
+}
+
+function setSeatMsg(html,color) {
+  const el=document.getElementById('seat-msg');
+  el.innerHTML=html; el.style.color=color;
+}
+
+/* ── BOOKINGS ───────────────────────────────────────────── */
+async function loadBookings() {
+  const list = document.getElementById('bookings-list');
+  try {
+    const d = await api('/seats/my-bookings','GET',null,true);
+    const bks = d.bookings||[];
+    if (!bks.length) { list.innerHTML='<p class="bk-empty">No bookings yet. Pick a movie and grab a seat!</p>'; return; }
+    list.innerHTML = bks.map(b=>{
+      const m    = moviesData.find(x=>x.id===b.movie_id);
+      const date = new Date(b.booked_at).toLocaleString('en-IN',{
+        day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'
+      });
+      return `
+        <div class="bk-row">
+          <div class="bk-info">
+            <strong>Seat #${b.seat_id}</strong>${m?' — '+m.title:b.movie_id?' — Movie #'+b.movie_id:''}
+            <small>${date}</small>
+          </div>
+          <button class="btn-cancel" onclick="cancelSeat(${b.seat_id})">Cancel</button>
+        </div>`;
+    }).join('');
+  } catch {
+    list.innerHTML='<p class="bk-empty">Could not load bookings.</p>';
+  }
+}
+
+async function cancelSeat(id) {
+  if (!confirm(`Cancel booking for Seat #${id}?`)) return;
+  try {
+    const d = await api(`/seats/${id}/cancel`,'DELETE',null,true);
+    if (d.success) { loadSeats(); loadBookings(); }
+    else alert(d.message);
+  } catch { alert('Network error.'); }
+}
+
+/* ── HELPERS ────────────────────────────────────────────── */
+async function api(path, method='GET', body=null, withAuth=false) {
+  const headers = {'Content-Type':'application/json'};
+  if (withAuth) headers['Authorization'] = 'Bearer '+token;
+  const opts = { method, headers };
+  if (body) opts.body = JSON.stringify(body);
+  const r = await fetch(path, opts);
+  return r.json();
+}
+
+function v(id) { return document.getElementById(id).value.trim(); }
+
+function el(tag, cls) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  return e;
+}
+
+function show(id, visible) {
+  document.getElementById(id).style.display = visible ? 'block' : 'none';
+}
+
+/* Enter key on auth inputs */
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  if (document.getElementById('form-li').classList.contains('on')) doLogin();
+  else doRegister();
+});
+</script>
+
+</body>
+</html>
