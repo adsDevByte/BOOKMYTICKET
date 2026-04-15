@@ -316,4 +316,4 @@ The original `GET /seats` and `PUT /:id/:name` endpoints from the starter code w
 | `jsonwebtoken` | ^9.0.2 | Sign and verify JWT tokens |
 
 Original packages (`express`, `pg`, `cors`) are unchanged.
->>>>>>> 4aecc21 (made the project for hackathon)
+
